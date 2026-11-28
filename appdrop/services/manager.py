@@ -109,8 +109,31 @@ class Manager:
 
         return self.transaction("Install", name, work, notify)
 
-    def inventory(self):
-        for app in self.registry.list_apps():
+    def inventory(self, desktop_apps=()):
+        managed = self.registry.list_apps()
+        owned_launchers = {row["launcher"] for row in managed}
+        managed_debs = {row["id"]: row["version"] for row in managed if row["format"] == "DEB"}
+        if desktop_apps:
+            owners = deb.desktop_owners()
+            for path, name in desktop_apps:
+                if path in owned_launchers:
+                    continue
+                owner = owners.get(path)
+                if owner:
+                    package, version, size, removable = owner
+                    if managed_debs.get(package) == version or managed_debs.get(package.split(":")[0]) == version:
+                        continue
+                    yield {
+                        "id": package, "format": "DEB", "name": name, "version": version,
+                        "size": size, "source": "System package", "desktop": path,
+                        "removable": removable and deb.available(),
+                    }, "Available"
+                else:
+                    yield {
+                        "id": path, "format": "Desktop", "name": name, "version": "",
+                        "size": None, "source": "Desktop launcher", "desktop": path, "removable": False,
+                    }, "Available"
+        for app in managed:
             try:
                 if app["format"] == "AppImage":
                     desktop.owned_file(app["path"], app["device"], app["inode"])
@@ -125,7 +148,11 @@ class Manager:
             yield app, state
 
     def removal_review(self, app):
+        if not dict(app).get("removable", True):
+            raise ValueError("Remove this application using its original package manager.")
         if app["format"] == "DEB":
+            if dict(app).get("desktop"):
+                deb.verify_desktop_owner(app["desktop"], app["id"], app["version"])
             deb.plan_remove(app["id"], app["version"])
         else:
             desktop.owned_file(app["path"], app["device"], app["inode"])
@@ -153,7 +180,8 @@ class Manager:
                 path.unlink()
                 if os.path.lexists(path):
                     raise ValueError("The installed AppImage still exists.")
-            self.registry.forget(app["id"])
+            if not dict(app).get("desktop"):
+                self.registry.forget(app["id"])
             after = shutil.disk_usage(volume).free
             emit(f"Free space on {volume}: {before:,} bytes before, {after:,} bytes after. Other activity can affect these readings.")
             return f"Removed {app['name']}. Free space on {volume}: {after:,} bytes."
@@ -161,6 +189,8 @@ class Manager:
         return self.transaction("Remove", app["name"], work, notify)
 
     def launch_target(self, app):
+        if dict(app).get("desktop"):
+            return Path(app["desktop"])
         if app["format"] == "AppImage":
             desktop.owned_file(app["path"], app["device"], app["inode"])
             return Path(app["path"])

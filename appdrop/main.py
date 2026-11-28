@@ -1,5 +1,6 @@
 """Native AppDrop window and asynchronous transaction controller."""
 
+import os
 import subprocess
 import sys
 import time
@@ -11,7 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from appdrop.backends import deb
 from appdrop.services.manager import Manager, display_name
@@ -33,8 +34,25 @@ class Window(Adw.ApplicationWindow):
         toolbar.add_top_bar(header)
         self.set_content(toolbar)
         self.stack = Adw.ViewStack()
-        switcher = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.NARROW)
-        header.set_title_widget(switcher)
+        tabs = Gtk.Box(halign=Gtk.Align.CENTER)
+        tabs.add_css_class("linked")
+        install_tab = Gtk.ToggleButton(label="Install", active=True)
+        apps_tab = Gtk.ToggleButton(label="Installed Apps")
+        apps_tab.set_group(install_tab)
+        tabs.append(install_tab)
+        tabs.append(apps_tab)
+        header.set_title_widget(tabs)
+        self.tabs = {"install": install_tab, "apps": apps_tab}
+        for page_name, tab in self.tabs.items():
+            tab.connect("clicked", self.select_tab, page_name)
+        menu = Gio.Menu()
+        menu.append("History", "win.history")
+        menu.append("Settings", "win.settings")
+        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="AppDrop menu"))
+        for name in ("history", "settings"):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", lambda _action, _parameter, view=name: self.stack.set_visible_child_name(view))
+            self.add_action(action)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         toolbar.set_content(body)
         body.append(self.stack)
@@ -51,6 +69,10 @@ class Window(Adw.ApplicationWindow):
         self.connect("close-request", self.on_close)
         self.run_task(self.manager.registry.recover, lambda _: None)
 
+    def select_tab(self, tab, name):
+        tab.set_active(True)
+        self.stack.set_visible_child_name(name)
+
     def page(self, name, title, icon):
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         clamp = Adw.Clamp(maximum_size=740)
@@ -66,6 +88,7 @@ class Window(Adw.ApplicationWindow):
         drop = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, height_request=144)
         drop.add_css_class("card")
         page.append(drop)
+        self.file_drop = drop
         drop.append(Gtk.Label(label="Drop an AppImage or DEB here", vexpand=True, valign=Gtk.Align.END))
         choose = Gtk.Button(label="_Choose file…", use_underline=True, halign=Gtk.Align.CENTER,
                             valign=Gtk.Align.START, vexpand=True)
@@ -74,43 +97,79 @@ class Window(Adw.ApplicationWindow):
         target = Gtk.DropTarget.new(Gdk.FileList.__gtype__, Gdk.DragAction.COPY)
         target.connect("drop", self.on_drop)
         drop.add_controller(target)
-        self.preview_group = Adw.PreferencesGroup(title="Package preview", visible=False)
-        page.append(self.preview_group)
+        self.install_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20, visible=False)
+        page.append(self.install_panel)
+        hero = Gtk.Box(spacing=28, halign=Gtk.Align.CENTER, margin_top=28, margin_bottom=16)
+        self.install_panel.append(hero)
 
-        actions = Gtk.Box(spacing=12, halign=Gtk.Align.END, visible=False)
-        icon = Gtk.Image(icon_name="application-x-executable-symbolic", pixel_size=36)
-        icon.set_tooltip_text("Drag to Applications to review installation")
-        actions.append(icon)
+        package_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        icon = Gtk.Image(icon_name="system-software-install-symbolic", pixel_size=72)
+        icon.set_tooltip_text("Drag to the destination to review installation")
+        package_box.append(icon)
+        self.package_name = Gtk.Label(max_width_chars=24, ellipsize=Pango.EllipsizeMode.END)
+        self.package_name.add_css_class("title-2")
+        package_box.append(self.package_name)
+        hero.append(package_box)
         source = Gtk.DragSource(actions=Gdk.DragAction.COPY)
         source.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(GObject.Value(str, "appdrop-install")))
         icon.add_controller(source)
-        folder = Gtk.Image(icon_name="folder-symbolic", pixel_size=36)
-        folder.set_tooltip_text("Applications")
-        actions.append(folder)
+
+        hero.append(Gtk.Image(icon_name="go-next-symbolic", pixel_size=24))
+        destination_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        folder = Gtk.Image(icon_name="folder-symbolic", pixel_size=72)
+        destination_box.append(folder)
+        hero.append(destination_box)
+        self.destination_name = Gtk.Label()
+        self.destination_name.add_css_class("title-2")
+        destination_box.append(self.destination_name)
         review = Gtk.DropTarget.new(str, Gdk.DragAction.COPY)
         review.connect("drop", self.on_install_drop)
-        folder.add_controller(review)
+        destination_box.add_controller(review)
+
+        self.package_summary = Gtk.Label()
+        self.package_summary.add_css_class("dim-label")
+        self.install_panel.append(self.package_summary)
+        self.authorization_note = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.authorization_note.add_css_class("card")
+        self.install_panel.append(self.authorization_note)
+
+        actions = Gtk.Box(spacing=12, halign=Gtk.Align.FILL)
+        self.install_panel.append(actions)
+        details = Gtk.ToggleButton(label="Details")
+        actions.append(details)
+        actions.append(Gtk.Box(hexpand=True))
+        another = Gtk.Button(label="Choose another…")
+        another.connect("clicked", self.choose)
+        actions.append(another)
         button = Gtk.Button(label="_Review install…", use_underline=True)
         button.add_css_class("suggested-action")
         button.connect("clicked", lambda *_: self.review_install())
         actions.append(button)
-        page.append(actions)
-        self.install_actions = actions
+        self.preview_group = Adw.PreferencesGroup(title="Package details", visible=False)
+        self.install_panel.append(self.preview_group)
+        details.connect("toggled", lambda control: self.preview_group.set_visible(control.get_active()))
+        self.details_button = details
+
+    def clear_preview(self):
+        self.selected = None
+        self.details_button.set_active(False)
+        self.install_panel.set_visible(False)
+        self.file_drop.set_visible(True)
 
     def build_apps(self):
         page = self.page("apps", "Installed Apps", "view-grid-symbolic")
         controls = Gtk.Box(spacing=8)
-        self.search = Gtk.SearchEntry(hexpand=True, placeholder_text="Search managed apps")
+        self.search = Gtk.SearchEntry(hexpand=True, placeholder_text="Search installed apps")
         self.search.connect("search-changed", lambda *_: self.render_inventory())
         controls.append(self.search)
-        self.format_filter = Gtk.DropDown.new_from_strings(["All formats", "AppImage", "DEB"])
+        self.format_filter = Gtk.DropDown.new_from_strings(["All sources", "Managed by AppDrop", "System packages", "Other launchers"])
         self.format_filter.connect("notify::selected", lambda *_: self.render_inventory())
         controls.append(self.format_filter)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Refresh installed apps")
         refresh.connect("clicked", lambda *_: self.refresh_apps())
         controls.append(refresh)
         page.append(controls)
-        self.app_group = Adw.PreferencesGroup(title="Managed applications")
+        self.app_group = Adw.PreferencesGroup(title="Installed applications")
         page.append(self.app_group)
 
     def build_settings(self):
@@ -122,8 +181,24 @@ class Window(Adw.ApplicationWindow):
         save = Gtk.Button(label="_Save location", use_underline=True, halign=Gtk.Align.END)
         save.connect("clicked", self.save_destination)
         page.append(save)
-        page.append(Gtk.Label(label="History stays on this device and keeps the latest 100 transactions. "
-                                   "Set default file associations through your file manager.", wrap=True, xalign=0))
+        association = Gtk.Button(label="Set as default DEB installer", halign=Gtk.Align.START)
+        association.connect("clicked", self.set_default_deb)
+        page.append(association)
+        page.append(Gtk.Label(label="Double-clicking a local DEB opens its review screen. "
+                                   "You confirm before installation starts.", wrap=True, xalign=0))
+
+    def set_default_deb(self, _button):
+        app = Gio.DesktopAppInfo.new("io.github.appdrop.AppDrop.desktop")
+        if app is None:
+            self.status.set_text("Install the AppDrop package to register its desktop launcher first.")
+            return
+        try:
+            if not app.set_as_default_for_type("application/vnd.debian.binary-package"):
+                raise ValueError("Your desktop could not save the DEB file association.")
+        except (GLib.Error, ValueError) as error:
+            self.status.set_text(str(error))
+            return
+        self.status.set_text("AppDrop is now the default DEB installer for your account.")
 
     def save_destination(self, _button):
         path = Path(self.destination.get_text()).expanduser()
@@ -133,9 +208,7 @@ class Window(Adw.ApplicationWindow):
         self.run_task(lambda: self.manager.registry.set("destination", str(path)), self.saved_destination)
 
     def saved_destination(self, _result):
-        self.selected = None
-        self.preview_group.set_visible(False)
-        self.install_actions.set_visible(False)
+        self.clear_preview()
         self.status.set_text("Location saved for future AppImage installations.")
 
     def run_task(self, work, done, message=""):
@@ -192,6 +265,8 @@ class Window(Adw.ApplicationWindow):
 
     def on_view(self, *_):
         view = self.stack.get_visible_child_name()
+        for name, tab in self.tabs.items():
+            tab.set_active(name == view)
         if self.pending is not None:
             return
         if view == "apps":
@@ -228,9 +303,7 @@ class Window(Adw.ApplicationWindow):
             self.status.set_text("Choose a local file.")
             return
         if self.run_task(lambda: self.manager.inspect(Path(path)), self.show_preview, "Inspecting package…"):
-            self.selected = None
-            self.preview_group.set_visible(False)
-            self.install_actions.set_visible(False)
+            self.clear_preview()
             self.stack.set_visible_child_name("install")
 
     def show_preview(self, result):
@@ -256,8 +329,16 @@ class Window(Adw.ApplicationWindow):
             items.append(("Temporary file", f"{GLib.format_size(package.size)} on the temporary filesystem"))
         items.extend(("Review", warning) for warning in warnings)
         self.fill_group(self.preview_group, items)
-        self.preview_group.set_visible(True)
-        self.install_actions.set_visible(True)
+        self.package_name.set_text(display_name(package))
+        self.destination_name.set_text("Install to system" if is_deb else "Applications")
+        format_name = "DEB" if is_deb else "AppImage"
+        version = f" · {package.version}" if is_deb else ""
+        self.package_summary.set_text(f"{format_name}{version} · {GLib.format_size(package.size)}")
+        note = "System authorization required" if is_deb else "Installs for your account"
+        extra = "\n" + "\n".join(warnings) if warnings else ""
+        self.authorization_note.set_text(f"{note}\nPublisher unverified{extra}")
+        self.file_drop.set_visible(False)
+        self.install_panel.set_visible(True)
 
     def on_install_drop(self, _target, value, _x, _y):
         if value == "appdrop-install" and self.selected is not None:
@@ -295,15 +376,20 @@ class Window(Adw.ApplicationWindow):
         dialog.present(self)
 
     def after_change(self, message):
-        self.preview_group.set_visible(False)
-        self.install_actions.set_visible(False)
-        self.selected = None
+        self.clear_preview()
         self.status.set_text(message)
         if self.stack.get_visible_child_name() == "apps":
             self.refresh_apps(message)
 
     def refresh_apps(self, message=""):
-        self.run_task(lambda: list(self.manager.inventory()), lambda rows: self.store_apps(rows, message))
+        def discover():
+            launchers = []
+            for app in Gio.AppInfo.get_all():
+                if isinstance(app, Gio.DesktopAppInfo) and app.should_show() and app.get_filename():
+                    launchers.append((app.get_filename(), app.get_display_name()))
+            return sorted(self.manager.inventory(launchers), key=lambda item: item[0]["name"].casefold())
+
+        self.run_task(discover, lambda rows: self.store_apps(rows, message), "Finding installed applications…")
 
     def store_apps(self, rows, message):
         self.apps = rows
@@ -313,26 +399,37 @@ class Window(Adw.ApplicationWindow):
     def render_inventory(self):
         self.clear_group(self.app_group)
         query = self.search.get_text().casefold()
-        selected_format = self.format_filter.get_selected_item().get_string()
+        selected_source = self.format_filter.get_selected_item().get_string()
         for app, state in self.apps:
-            if query not in app["name"].casefold() or selected_format not in ("All formats", app["format"]):
+            metadata = dict(app)
+            source = "Managed by AppDrop"
+            if metadata.get("desktop"):
+                source = "System packages" if app["format"] == "DEB" else "Other launchers"
+            if query not in app["name"].casefold() or selected_source not in ("All sources", source):
                 continue
-            version = app["version"] or "Version unknown"
-            scope = "System" if app["format"] == "DEB" else "Current user"
-            row = self.row(app["name"], f"{app['format']} · {version} · {scope} · {state}")
-            for label, action in (("Launch", self.launch), ("Uninstall…", self.uninstall)):
-                button = Gtk.Button(label=label, valign=Gtk.Align.CENTER, sensitive=state == "Available")
-                button.connect("clicked", lambda _button, item=app, callback=action: callback(item))
-                row.add_suffix(button)
-            detail = f"Source {app['source']}"
+            subtitle = {"System packages": "System package", "Other launchers": "Desktop launcher"}.get(source, source)
+            if state != "Available":
+                subtitle += f" · {state}"
+            row = Adw.ExpanderRow(title=app["name"], subtitle=subtitle, use_markup=False)
+            row.add_prefix(Gtk.Image(icon_name="application-x-executable-symbolic"))
+            context = f"{app['format']} · {app['version'] or 'Version unknown'}"
             if app["size"] is not None:
-                detail += f"\nInstalled size {GLib.format_size(app['size'])}"
-            row.set_subtitle(f"{row.get_subtitle()}\n{detail}")
+                context += f" · {GLib.format_size(app['size'])}"
+            row.add_row(self.row("Details", f"{context}\n{app['source']}"))
+            actions = self.row("Actions", "")
+            for label, action, allowed in (
+                ("Launch", self.launch, True),
+                ("Uninstall…", self.uninstall, metadata.get("removable", True)),
+            ):
+                button = Gtk.Button(label=label, valign=Gtk.Align.CENTER, sensitive=state == "Available" and allowed)
+                button.connect("clicked", lambda _button, item=app, callback=action: callback(item))
+                actions.add_suffix(button)
+            row.add_row(actions)
             self.add_row(self.app_group, row)
 
     def launch(self, app):
         def launch_path(path):
-            if app["format"] == "DEB":
+            if app["format"] != "AppImage":
                 launcher = Gio.DesktopAppInfo.new_from_filename(str(path))
                 if launcher is None or not launcher.launch([], None):
                     raise ValueError("The desktop launcher could not start the application.")
@@ -402,6 +499,9 @@ class Application(Adw.Application):
 
 
 def main():
+    if os.geteuid() == 0:
+        print("Run AppDrop as your desktop user. System transactions request authorization when needed.", file=sys.stderr)
+        return 1
     application = Application()
     try:
         return application.run(sys.argv)

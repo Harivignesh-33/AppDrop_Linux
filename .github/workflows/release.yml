@@ -48,5 +48,5 @@ jobs:
           sha256sum ./*.deb > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./*.deb SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "AppDrop $GITHUB_REF_NAME" \
-            --notes "Testing build for Ubuntu 24.04. Includes an AppDrop Debian package and SHA-256 checksum. AppImage and local DEB end-to-end desktop transactions are pending manual verification."
+            --title "AppDrop ${GITHUB_REF_NAME#v} — Ubuntu 24.04 Preview" \
+            --notes-file ../docs/release-notes.md
