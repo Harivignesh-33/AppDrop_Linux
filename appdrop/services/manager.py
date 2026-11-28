@@ -71,7 +71,7 @@ class Manager:
 
         def work(emit):
             if isinstance(package, deb.Preview):
-                emit("Waiting for system authorization and APT…")
+                emit("Waiting for sudo authorization and APT…")
                 deb.install(package, emit)
                 record = (package.package, "DEB", name, package.version, str(package.path),
                           package.installed_size, None, None, None, None, None, None)

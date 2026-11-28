@@ -1,4 +1,4 @@
-"""Local Debian packages using APT, dpkg, and desktop Polkit authorization."""
+"""Local Debian packages using APT, dpkg, and sudo desktop authorization."""
 
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ from appdrop.backends.appimage import _identity
 _NAME = re.compile(r"[a-z0-9][a-z0-9+.-]+")
 _ARCH = re.compile(r"[a-z0-9][a-z0-9-]*")
 _VERSION = re.compile(r"[0-9][a-zA-Z0-9.+:~\-]*")
+_SUDO = "/usr/bin/sudo"
+_ASKPASS = "/usr/lib/openssh/gnome-ssh-askpass"
 _APT = (
     "/usr/bin/apt-get", "--no-remove", "--no-install-recommends",
     "-o", "APT::Get::AllowUnauthenticated=false",
@@ -55,7 +57,7 @@ def command(*args):
 def available():
     return all(os.access(path, os.X_OK) for path in (
         "/usr/bin/apt-get", "/usr/bin/dpkg", "/usr/bin/dpkg-deb",
-        "/usr/bin/dpkg-query", "/usr/bin/pkexec",
+        "/usr/bin/dpkg-query", _SUDO, _ASKPASS,
     ))
 
 
@@ -70,7 +72,7 @@ def installed_version(package):
 
 def inspect(path):
     if not available():
-        raise ValueError("DEB support requires APT, dpkg, and pkexec.")
+        raise ValueError("DEB support requires APT, dpkg, sudo, and ssh-askpass-gnome.")
     if path.suffix.lower() != ".deb" or not stat.S_ISREG(path.stat().st_mode):
         raise ValueError("Choose a regular local .deb file.")
     before = _identity(path.stat())
@@ -107,18 +109,18 @@ def inspect(path):
 
 def authorized(args, emit):
     with subprocess.Popen(
-        ("/usr/bin/pkexec", "--disable-internal-agent", *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        (_SUDO, "--askpass", "--", *args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        env={**os.environ, "SUDO_ASKPASS": _ASKPASS},
         stdin=subprocess.DEVNULL, text=True, errors="replace",
     ) as process:
         for line in iter(lambda: process.stdout.readline(4096), ""):
             emit(line.strip())
         code = process.wait()
-    if code == 126:
-        raise ValueError("System authorization was dismissed.")
-    if code == 127:
-        raise ValueError("System authorization failed. Open AppDrop from your desktop session and check that a Polkit authentication agent is running. See History for details.")
     if code:
-        raise ValueError(f"The package transaction failed with exit status {code}. Review the transaction log.")
+        raise ValueError(
+            f"The sudo transaction failed with exit status {code}. "
+            "Check History for the authentication or package manager error."
+        )
 
 
 def install(preview, emit):
@@ -156,7 +158,7 @@ def install(preview, emit):
 
 def plan_remove(package, version):
     if not available():
-        raise ValueError("System removal requires APT, dpkg, and pkexec.")
+        raise ValueError("System removal requires APT, dpkg, sudo, and ssh-askpass-gnome.")
     if package.split(":")[0] == "appdrop":
         raise ValueError("Remove AppDrop from your system package manager.")
     if installed_version(package) != version:

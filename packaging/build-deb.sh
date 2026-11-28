@@ -11,7 +11,7 @@ Package: appdrop
 Version: $version
 Architecture: all
 Maintainer: AppDrop Contributors <Harivignesh-33@users.noreply.github.com>
-Depends: python3 (>= 3.12), python3-gi, gir1.2-gtk-4.0 (>= 4.10), gir1.2-adw-1 (>= 1.5), apt, dpkg, pkexec
+Depends: python3 (>= 3.12), python3-gi, gir1.2-gtk-4.0 (>= 4.10), gir1.2-adw-1 (>= 1.5), apt, dpkg, sudo, ssh-askpass-gnome
 Section: admin
 Priority: optional
 Description: Desktop utility for installing local AppImages and Debian packages

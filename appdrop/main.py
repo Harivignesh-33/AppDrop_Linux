@@ -334,7 +334,7 @@ class Window(Adw.ApplicationWindow):
         format_name = "DEB" if is_deb else "AppImage"
         version = f" · {package.version}" if is_deb else ""
         self.package_summary.set_text(f"{format_name}{version} · {GLib.format_size(package.size)}")
-        note = "System authorization required" if is_deb else "Installs for your account"
+        note = "Administrator permission required (sudo)" if is_deb else "Installs for your account"
         extra = "\n" + "\n".join(warnings) if warnings else ""
         self.authorization_note.set_text(f"{note}\nPublisher unverified{extra}")
         self.file_drop.set_visible(False)
