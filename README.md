@@ -1,68 +1,70 @@
 # AppDrop
 
-AppDrop is a native GTK desktop installer for local AppImages and Debian packages. Ubuntu 24.04 is the first validation target. The AppImage backend also works independently of APT.
+**A native Linux desktop installer for local AppImages and Debian packages.**
 
-## Download for Ubuntu 24.04
+Drop in a package, review what AppDrop will install and how much space it may need, then confirm. Launch or remove apps you've installed from the same window.
 
-**v0.1.0 is a pre-release for testing on Ubuntu 24.04 Desktop.** The build, package installation, and GUI startup passed in CI. AppImage and DEB transactions still need hands-on testing.
+[Download for Ubuntu 24.04](https://github.com/Harivignesh-33/AppDrop_Linux/releases/download/v0.1.0/appdrop_0.1.0_all.deb) · [Release notes and checksum](https://github.com/Harivignesh-33/AppDrop_Linux/releases/tag/v0.1.0) · [Report an issue](https://github.com/Harivignesh-33/AppDrop_Linux/issues)
 
-[Download the Ubuntu package](https://github.com/Harivignesh-33/AppDrop_Linux/releases/download/v0.1.0/appdrop_0.1.0_all.deb) · [Release notes and checksum](https://github.com/Harivignesh-33/AppDrop_Linux/releases/tag/v0.1.0)
+![AppDrop interface mockup showing the package preview and the Installed Apps view](docs/images/appdrop-ui-preview.jpg)
 
-From the download folder, install and launch AppDrop:
+*Illustrative mockup of the GTK interface. Package names and storage figures are examples.*
+
+## Install on Ubuntu 24.04 Desktop
+
+Download the `v0.1.0` preview package, open a terminal in the download folder, and run:
 
 ```sh
 sudo apt install ./appdrop_0.1.0_all.deb
 appdrop
 ```
 
+To verify the download, save `SHA256SUMS` alongside the package and run `sha256sum -c SHA256SUMS` before installing. You can also open AppDrop from your applications menu or select it through your file manager's **Open With** menu.
+
+**Release status.** The Ubuntu package build, installation, and GUI startup passed in CI. Full AppImage and DEB desktop workflows still need manual testing. An Ubuntu desktop session is needed to test drag-and-drop and graphical authorization. [View the release build](https://github.com/Harivignesh-33/AppDrop_Linux/actions/runs/46099698871)
+
+## What you can do
+
+| | AppImage | Local DEB |
+| --- | --- | --- |
+| **Review** | See the architecture, package size, and estimated space after copying. | See the version, declared installed size, and proposed APT changes. |
+| **Install** | Keep a managed copy in `~/Applications/AppDrop` by default. AppDrop creates a menu launcher. | Simulate the installation with APT, then confirm and authorize it through Polkit. |
+| **Launch** | Use the applications menu or **Installed Apps**. | Launch a managed package with a supported desktop entry from **Installed Apps**. |
+| **Remove** | Remove the managed executable and launcher. The source download and app data are kept. | Remove the managed package with dpkg's dependency checks. Package configuration is preserved. |
+
+Start with **Choose file** or drop a package into AppDrop. Select **Review install** or drag the package icon to the folder icon to open the confirmation. Use **Installed Apps** to search and filter managed apps, **History** to inspect the latest 100 transactions, and **Settings** to change the AppImage destination. The registry and history are stored locally under `${XDG_STATE_HOME:-~/.local/state}/appdrop`.
+
 ## Run from source
 
-On Ubuntu 24.04, open a terminal in the project directory:
+AppDrop uses Python 3.12, GTK 4, Libadwaita, and SQLite. On Ubuntu 24.04, run these commands from the project directory:
 
 ```sh
 sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pkexec
 /usr/bin/python3 -m appdrop.main
 ```
 
-Drop a local package into AppDrop or choose one with the file picker. You can also pass its path as an argument:
+To open a package directly, run `/usr/bin/python3 -m appdrop.main /path/to/package.AppImage`.
 
-```sh
-/usr/bin/python3 -m appdrop.main /path/to/package.AppImage
-```
+Run backend tests on Linux or macOS with `python3 -B -m unittest discover -s tests -v`. On Ubuntu, run `./packaging/build-deb.sh` to build the installer under `dist/`.
 
-Review the package, then drag its icon to the folder or select **Review install**. When installing a local DEB, AppDrop simulates the transaction with APT and requests desktop Polkit authorization for the actual install. System package changes should be tested in a disposable VM.
+<details>
+<summary>Ubuntu desktop test checklist</summary>
 
-**Installed Apps** lists packages installed through this version of AppDrop. Use it to launch or review removal. **History** shows local transaction results and diagnostics. **Settings** configures the destination for future AppImage installs. AppDrop uses the system appearance and keeps its SQLite registry and latest 100 transactions in `$XDG_STATE_HOME/appdrop` (default `~/.local/state/appdrop`).
+1. Open AppDrop from the menu, terminal, and **Open With**. Try file drop, keyboard navigation, and light and dark mode.
+2. With a trusted AppImage for your architecture, cancel once, then install. Compare the copy to the source with `cmp`, launch it from the menu, and try installing it again. Check that invalid files, mismatched architectures, and unwritable destinations produce errors.
+3. Uninstall the AppImage. Verify that the managed copy and launcher are gone and the original download and user data are still present.
+4. In a disposable Ubuntu VM, test a local DEB with a distinct package ID. Verify the APT review, dismiss Polkit once, then authorize installation and verify the version with `dpkg-query`. If the package has one desktop entry, test launch. Verify removal, missing-dependency handling, and behavior when the package manager is locked.
+5. Check History after success and failure. Interrupt an AppImage copy, restart AppDrop, and check the recorded result and destination directory.
+6. Build and install the AppDrop package in a fresh VM. Measure startup, idle memory, preview time, and search responsiveness against the [product and engineering plan](AppDrop_Product_and_Development_Plan.md).
 
-## Build an Ubuntu package
+</details>
 
-```sh
-./packaging/build-deb.sh
-sudo apt install ./dist/appdrop_0.1.0_all.deb
-```
+## Preview limitations
 
-The package registers AppDrop as an available handler for the DEB and AppImage MIME types. Choose it in your file manager to open a package or set a default handler.
-
-## Ubuntu verification checklist
-
-1. Open AppDrop from the applications menu, from a terminal with a file argument, and via **Open With**. Check file drop and keyboard navigation in light and dark mode.
-2. Use a trusted AppImage matching the VM architecture. Review storage, cancel once, then install. Compare it to the original with `cmp`. Verify its system-menu launcher and the Installed Apps **Launch** action.
-3. Verify that an existing filename is protected. Try a text file, a mismatched architecture, and a read-only AppImage destination.
-4. Uninstall the test AppImage. Check that the managed copy and its menu launcher are gone, and that the source and user data remain.
-5. Build or select a harmless test DEB with a distinct package ID and, for testing launch, one desktop entry. Verify dependency review, Polkit dismissal, authorized install, native version with `dpkg-query`, and removal. Test a package with an unavailable dependency and test the behavior while another package manager holds the native lock.
-6. Check History after successes and failures. Kill an AppImage copy in the VM and confirm its interrupted history status after restart. Inspect the destination for leftover staging files.
-7. Build and install AppDrop itself in a fresh VM. Measure startup, idle RSS, metadata preview time, and search responsiveness against the product targets.
-
-## Known limits
-
-- AppImage previews use the filename and ELF header. Embedded names, icons, versions, and publisher verification are unavailable. Copies installed with the earlier prototype have no registry entry and are excluded from managed removal.
-- APT estimates show the local package's declared installed size and current system space. Total dependency storage and peak unpacking space are unknown. The APT simulation is rerun before authorization, and the actual transaction still resolves against current system state under native locks.
-- AppDrop restricts DEB review to fresh installations and rejects plans that remove or upgrade existing packages. The DEB removal path uses dpkg's dependency checks and preserves package configuration.
-- Startup marks unfinished history records as interrupted. Power loss can leave staging files or an untracked install. Automatic artifact cleanup and reconciliation are pending.
-- Ubuntu desktop integration, Polkit, performance and accessibility targets, and release packaging still need live validation. Flatpak is scheduled after the MVP.
-
-See the [product and engineering specification](AppDrop_Product_and_Development_Plan.md) for the full scope.
+- AppImage previews read the filename and ELF header. Embedded names, versions, icons, and publisher verification are pending. The inventory covers apps installed through the managed flow.
+- DEB support covers fresh installations. AppDrop rejects plans that propose removing or upgrading existing packages. Dependency storage and peak unpacking space are currently unknown.
+- Interrupted transactions appear in History after restart. Automatic cleanup and reconciliation are pending. Flatpak support is planned for a future release.
 
 ## License
 
-Official AppDrop releases are free to install and run for personal or commercial use, with no registration or attribution required. Reusing the source code or redistributing AppDrop requires prior written permission, subject to the exceptions in the [AppDrop Software License](LICENSE). Authorized reuse generally requires credit to Harivignesh K and this repository.
+Official AppDrop releases are free to install and run for personal or commercial use, with no registration or attribution required. Source-code reuse and redistribution require prior written permission, subject to the exceptions in the [AppDrop Software License](LICENSE). Authorized reuse requires credit to Harivignesh K and the official repository unless otherwise agreed in writing.
