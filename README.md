@@ -62,3 +62,7 @@ The package registers AppDrop as an available handler for the DEB and AppImage M
 - Ubuntu desktop integration, Polkit, performance and accessibility targets, and release packaging still need live validation. Flatpak is scheduled after the MVP.
 
 See the [product and engineering specification](AppDrop_Product_and_Development_Plan.md) for the full scope.
+
+## License
+
+Official AppDrop releases are free to install and run for personal or commercial use, with no registration or attribution required. Reusing the source code or redistributing AppDrop requires prior written permission, subject to the exceptions in the [AppDrop Software License](LICENSE). Authorized reuse generally requires credit to Harivignesh K and this repository.

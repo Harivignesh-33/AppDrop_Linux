@@ -5,7 +5,7 @@ version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)
 test -n "$version"
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-install -d "$root/DEBIAN" "$root/usr/bin" "$root/usr/lib/appdrop" "$root/usr/share/applications"
+install -d "$root/DEBIAN" "$root/usr/bin" "$root/usr/lib/appdrop" "$root/usr/share/applications" "$root/usr/share/doc/appdrop"
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: appdrop
 Version: $version
@@ -19,6 +19,7 @@ CONTROL
 cp -R appdrop "$root/usr/lib/appdrop/"
 find "$root/usr/lib/appdrop" -type d -name __pycache__ -prune -exec rm -rf {} +
 install -m 0644 data/io.github.appdrop.AppDrop.desktop "$root/usr/share/applications/"
+install -m 0644 LICENSE "$root/usr/share/doc/appdrop/copyright"
 cat > "$root/usr/bin/appdrop" <<'LAUNCHER'
 #!/bin/sh
 PYTHONPATH=/usr/lib/appdrop exec /usr/bin/python3 -m appdrop.main "$@"

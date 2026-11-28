@@ -2,7 +2,7 @@
 
 > Install Linux applications without the guesswork.
 
-**Status:** Proposed • **Initial platform:** Ubuntu 24.04 LTS / GNOME / Wayland • **License recommendation:** GPL-3.0-or-later
+**Status:** Proposed • **Initial platform:** Ubuntu 24.04 LTS / GNOME / Wayland • **Project license:** [AppDrop Software License](LICENSE)
 
 ## 1. Product vision
 
@@ -231,4 +231,4 @@ Measure real success: successful install/uninstall rate, time to first successfu
 
 ## 13. Open decisions
 
-AppDrop is a working name; check trademark/repository availability. GPL-3.0-or-later, Python/GTK, Ubuntu-first scope and the eight-week schedule are recommendations. The exact DEB adapter requires a feasibility spike. All UI mockups, storage numbers and performance targets are proposed, not implemented or benchmarked.
+AppDrop is a working name; check trademark/repository availability. Python/GTK, Ubuntu-first scope and the eight-week schedule are recommendations. The exact DEB adapter requires a feasibility spike. All UI mockups, storage numbers and performance targets are proposed, not implemented or benchmarked.
