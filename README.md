@@ -1,32 +1,51 @@
 # AppDrop
 
-AppDrop is a native Linux installer under development for Ubuntu 24.04. The initial prototype previews local AppImage headers and estimates the disk space needed for a managed copy. It shows the filename, source path, AppImage type, architecture reported by the ELF header, and available space on the filesystem containing the proposed installation directory. After confirmation, AppDrop installs a managed executable copy in `~/Applications/AppDrop`. Embedded metadata, desktop launcher registration, and removal are pending.
+AppDrop is a native GTK desktop installer for local AppImages and Debian packages. Ubuntu 24.04 is the first validation target. The AppImage backend also works independently of APT.
 
-## Run the prototype
+## Run from source
 
-On Ubuntu 24.04, install the system GTK bindings and run from the repository root:
+On Ubuntu 24.04, open a terminal in the project directory:
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pkexec
 /usr/bin/python3 -m appdrop.main
 ```
 
-Drop a local AppImage onto the window or choose a file with the keyboard. You can also launch the preview directly:
+Drop a local package into AppDrop or choose one with the file picker. You can also pass its path as an argument:
 
 ```sh
-/usr/bin/python3 -m appdrop.main /path/to/example.AppImage
+/usr/bin/python3 -m appdrop.main /path/to/package.AppImage
 ```
 
-## Development plan
+Review the package, then drag its icon to the folder or select **Review install**. When installing a local DEB, AppDrop simulates the transaction with APT and requests desktop Polkit authorization for the actual install. System package changes should be tested in a disposable VM.
 
-| Milestone | Target | Exit criteria |
-| --- | --- | --- |
-| Preview and backend feasibility | Week 1 | Smoke-test file picking, drag-and-drop, and keyboard use in Ubuntu. Test PackageKit local DEB planning, dependency resolution, authorization, progress, and removal in a disposable VM. Evaluate APT if required capabilities are missing. |
-| AppImage installation | Week 2 | Review disk and compatibility checks, confirm installation, stage the file atomically, and verify desktop registration and launch. |
-| Managed AppImage lifecycle | Week 3 | List managed apps, preview and verify removal, preserve user data, record transactions, and reconcile interrupted work. |
-| Local DEB lifecycle | Weeks 4–5 | Plan, authorize, install, verify, and remove packages using the selected native backend. |
-| Beta hardening and release | Weeks 6–8 | Cover compatibility, duplicate detection, diagnostics, accessibility, performance, and crash recovery. Verify the Ubuntu package and both lifecycles in a fresh VM. |
+**Installed Apps** lists packages installed through this version of AppDrop. Use it to launch or review removal. **History** shows local transaction results and diagnostics. **Settings** configures the destination for future AppImage installs. AppDrop uses the system appearance and keeps its SQLite registry and latest 100 transactions in `$XDG_STATE_HOME/appdrop` (default `~/.local/state/appdrop`).
 
-The beta estimate is **100–160 focused engineering hours**, or approximately **5–8 weeks at 20 hours per week**. This assumes access to an Ubuntu 24.04 desktop VM and depends on the DEB feasibility results. Flatpak is outside the beta scope.
+## Build an Ubuntu package
+
+```sh
+./packaging/build-deb.sh
+sudo apt install ./dist/appdrop_0.1.0_all.deb
+```
+
+The package registers AppDrop as an available handler for the DEB and AppImage MIME types. Choose it in your file manager to open a package or set a default handler.
+
+## Ubuntu verification checklist
+
+1. Open AppDrop from the applications menu, from a terminal with a file argument, and via **Open With**. Check file drop and keyboard navigation in light and dark mode.
+2. Use a trusted AppImage matching the VM architecture. Review storage, cancel once, then install. Compare it to the original with `cmp`. Verify its system-menu launcher and the Installed Apps **Launch** action.
+3. Verify that an existing filename is protected. Try a text file, a mismatched architecture, and a read-only AppImage destination.
+4. Uninstall the test AppImage. Check that the managed copy and its menu launcher are gone, and that the source and user data remain.
+5. Build or select a harmless test DEB with a distinct package ID and, for testing launch, one desktop entry. Verify dependency review, Polkit dismissal, authorized install, native version with `dpkg-query`, and removal. Test a package with an unavailable dependency and test the behavior while another package manager holds the native lock.
+6. Check History after successes and failures. Kill an AppImage copy in the VM and confirm its interrupted history status after restart. Inspect the destination for leftover staging files.
+7. Build and install AppDrop itself in a fresh VM. Measure startup, idle RSS, metadata preview time, and search responsiveness against the product targets.
+
+## Known limits
+
+- AppImage previews use the filename and ELF header. Embedded names, icons, versions, and publisher verification are unavailable. Copies installed with the earlier prototype have no registry entry and are excluded from managed removal.
+- APT estimates show the local package's declared installed size and current system space. Total dependency storage and peak unpacking space are unknown. The APT simulation is rerun before authorization, and the actual transaction still resolves against current system state under native locks.
+- AppDrop restricts DEB review to fresh installations and rejects plans that remove or upgrade existing packages. The DEB removal path uses dpkg's dependency checks and preserves package configuration.
+- Startup marks unfinished history records as interrupted. Power loss can leave staging files or an untracked install. Automatic artifact cleanup and reconciliation are pending.
+- Ubuntu desktop integration, Polkit, performance and accessibility targets, and release packaging still need live validation. Flatpak is scheduled after the MVP.
 
 See the [product and engineering specification](AppDrop_Product_and_Development_Plan.md) for the full scope.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=AppDrop
+Comment=Review, install, and remove Linux applications
+Exec=appdrop %f
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+MimeType=application/vnd.debian.binary-package;application/x-iso9660-appimage;application/vnd.appimage;

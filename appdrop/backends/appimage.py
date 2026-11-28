@@ -74,7 +74,7 @@ def inspect(path: Path, destination: Path) -> Preview:
     return Preview(path, architecture, image_type, info.st_size, _identity(info), destination, usage.total, usage.free)
 
 
-def install(preview: Preview) -> Path:
+def install(preview: Preview, emit=None) -> Path:
     """Publish a private copy atomically without replacing an existing app."""
     current = inspect(preview.path, preview.destination)
     if (
@@ -107,6 +107,8 @@ def install(preview: Preview) -> Path:
                         raise ValueError("The source changed during installation.")
                     staged.write(block)
                     remaining -= len(block)
+                    if emit is not None:
+                        emit(current.size - remaining, current.size)
                 after = os.fstat(source.fileno())
                 if _identity(before) != _identity(after):
                     raise ValueError("The source changed during installation.")
