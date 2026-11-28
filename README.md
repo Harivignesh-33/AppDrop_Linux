@@ -2,6 +2,19 @@
 
 AppDrop is a native GTK desktop installer for local AppImages and Debian packages. Ubuntu 24.04 is the first validation target. The AppImage backend also works independently of APT.
 
+## Download for Ubuntu 24.04
+
+**v0.1.0 is a pre-release for testing on Ubuntu 24.04 Desktop.** The build, package installation, and GUI startup passed in CI. AppImage and DEB transactions still need hands-on testing.
+
+[Download the Ubuntu package](https://github.com/Harivignesh-33/AppDrop_Linux/releases/download/v0.1.0/appdrop_0.1.0_all.deb) · [Release notes and checksum](https://github.com/Harivignesh-33/AppDrop_Linux/releases/tag/v0.1.0)
+
+From the download folder, install and launch AppDrop:
+
+```sh
+sudo apt install ./appdrop_0.1.0_all.deb
+appdrop
+```
+
 ## Run from source
 
 On Ubuntu 24.04, open a terminal in the project directory:
