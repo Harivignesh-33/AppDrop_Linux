@@ -34,6 +34,17 @@ To verify the download, save `SHA256SUMS` alongside the package and run `sha256s
 
 Start with **Choose file** or drop a package into AppDrop. Select **Review install** or drag the package icon to the destination to open the confirmation. AppDrop stores the registry and latest 100 transactions locally in `$XDG_STATE_HOME/appdrop` (default `~/.local/state/appdrop`).
 
+## Coming in v0.3.0 (in this branch, not yet released)
+
+- **Redesigned interface.** Sidebar navigation that collapses on narrow windows, a dashed drop zone (or drop anywhere on the window), toasts instead of a status line, keyboard shortcuts (**Ctrl+?** lists them) and an About dialog.
+- **Real app identity.** AppDrop reads each AppImage's embedded name, version and icon, and each DEB's desktop name and icon, without running anything. Installed AppImages get their real icon in the applications menu.
+- **Readiness checklist and storage card.** See free space now, space required and free space after, plus clear pass, warning and blocked checks for processor architecture, install folder, free space, dependencies and older AppImages that need FUSE 2.
+- **Transaction and result screens.** Live phase, progress, elapsed time and expandable logs; then **Open** the app or read a plain-language explanation of what failed (for example, another package manager holding the lock, or a cancelled password prompt).
+- **Installed Apps details.** Grouped list with app icons, a details sheet with **Open**, **Uninstall** and **Show in Files**, and a check that warns when an AppImage closes immediately after starting.
+- **History and Settings.** Relative times, copyable diagnostics and **Clear history**; folder picker for the install location, default-app buttons for DEB and AppImage files, a light/dark style choice and a summary of what this computer supports.
+- **Recovery.** Staging files left by an interrupted AppImage copy are removed on the next start.
+- **Lower memory use.** Pages are built on first visit, the app list updates in place instead of rebuilding, History logs load when expanded, dpkg data is cached until dpkg changes, and freed memory is returned to the system when AppDrop is idle. Two leaks were fixed: the details sheet stayed in memory after closing, and each Installed Apps refresh grew memory by about 10 MB.
+
 ## What's new in v0.2.1
 
 The redesigned installer opens with the key actions visible, with package metadata and storage under **Details**. **Installed Apps** discovers desktop entries and links system launchers to their installed DEB packages. An existing app such as WinClip can be removed through AppDrop when its package ownership can be verified and the removal preview affects only that package. Other discovered launchers can be opened from the list.
@@ -46,13 +57,18 @@ The redesigned installer opens with the key actions visible, with package metada
 AppDrop uses Python 3.12, GTK 4, Libadwaita, and SQLite. On Ubuntu 24.04, run these commands from the project directory:
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 sudo ssh-askpass-gnome
+sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 sudo ssh-askpass-gnome squashfs-tools
 /usr/bin/python3 -m appdrop.main
 ```
 
 To open a package directly, run `/usr/bin/python3 -m appdrop.main /path/to/package.AppImage`.
 
-Run backend tests on Linux or macOS with `python3 -B -m unittest discover -s tests -v`. On Ubuntu, run `./packaging/build-deb.sh` to build the installer under `dist/`.
+Run backend tests with `python3 -B -m unittest discover -s tests -v`. To also run the end-to-end interface tests on a private virtual display (nothing opens on your desktop), install `xvfb` and run:
+
+```sh
+env -u WAYLAND_DISPLAY GDK_BACKEND=x11 APPDROP_UI_TESTS=1 \
+  dbus-run-session -- xvfb-run -a /usr/bin/python3 -B -m unittest discover -s tests -v
+``` On Ubuntu, run `./packaging/build-deb.sh` to build the installer under `dist/`.
 
 <details>
 <summary>Ubuntu desktop test checklist</summary>

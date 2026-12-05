@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "appdrop"
-version = "0.2.1"
+version = "0.3.0"
 description = "A native Linux application installer"
 requires-python = ">=3.12"
 
@@ -13,3 +13,6 @@ appdrop = "appdrop.main:main"
 
 [tool.setuptools.packages.find]
 include = ["appdrop*"]
+
+[tool.setuptools.package-data]
+"appdrop.ui" = ["style.css"]

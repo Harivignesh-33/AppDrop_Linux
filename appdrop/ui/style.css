@@ -1,0 +1,126 @@
+/* AppDrop styles. Colors come from the Libadwaita palette so light, dark,
+   high-contrast and the system accent all work without overrides. */
+
+.drop-zone {
+  border: 2px dashed alpha(@window_fg_color, 0.18);
+  border-radius: 18px;
+  padding: 48px 24px;
+  background: alpha(@window_fg_color, 0.025);
+  transition: border-color 150ms ease-out, background 150ms ease-out;
+}
+
+.drop-zone.drag-hover,
+.drop-overlay {
+  border-color: @accent_color;
+  background: alpha(@accent_bg_color, 0.10);
+}
+
+.drop-overlay {
+  border: 2px dashed @accent_color;
+  border-radius: 18px;
+  margin: 12px;
+}
+
+.drop-overlay label {
+  color: @accent_color;
+}
+
+.app-icon-frame {
+  border-radius: 22px;
+  padding: 14px;
+  background: alpha(@window_fg_color, 0.04);
+  box-shadow: 0 1px 2px alpha(black, 0.08), 0 4px 14px alpha(black, 0.10);
+}
+
+.destination-frame {
+  border-radius: 22px;
+  padding: 14px;
+  background: alpha(@accent_bg_color, 0.10);
+  transition: background 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.destination-frame.drag-hover {
+  background: alpha(@accent_bg_color, 0.25);
+  box-shadow: 0 0 0 3px alpha(@accent_bg_color, 0.45);
+}
+
+.destination-frame image {
+  color: @accent_color;
+}
+
+.flow-arrow {
+  color: alpha(@window_fg_color, 0.35);
+}
+
+.storage-bar {
+  color: @accent_bg_color;
+}
+
+.storage-card {
+  padding: 18px 20px;
+}
+
+.stat-value {
+  font-weight: 700;
+  font-size: 1.25em;
+  font-feature-settings: "tnum";
+}
+
+.stat-value.error {
+  color: @error_color;
+}
+
+.stat-caption {
+  font-size: 0.85em;
+}
+
+.check-ok image.check-icon { color: @success_color; }
+.check-warning image.check-icon { color: @warning_color; }
+.check-error image.check-icon { color: @error_color; }
+.check-info image.check-icon { color: @accent_color; }
+
+.badge {
+  font-size: 0.78em;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: alpha(@accent_bg_color, 0.15);
+  color: @accent_color;
+}
+
+.badge.warning {
+  background: alpha(@warning_bg_color, 0.2);
+  color: @warning_color;
+}
+
+.log-view {
+  font-family: monospace;
+  font-size: 0.9em;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: alpha(@window_fg_color, 0.05);
+}
+
+.log-view text {
+  background: transparent;
+}
+
+.transaction-phase {
+  font-size: 1.05em;
+}
+
+.elapsed {
+  font-feature-settings: "tnum";
+}
+
+.sidebar-count {
+  font-feature-settings: "tnum";
+}
+
+.page-header {
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 0.9em;
+}

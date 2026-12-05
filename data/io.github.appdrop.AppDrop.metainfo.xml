@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.appdrop.AppDrop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>AppDrop</name>
+  <summary>Review, install and remove AppImages and DEB packages</summary>
+  <developer id="io.github.harivignesh-33">
+    <name>Harivignesh K</name>
+  </developer>
+  <description>
+    <p>Drop in an AppImage or a local DEB package and AppDrop shows what it is, what it needs and how much
+      space it will use before anything changes. Confirm, watch the progress, and open the app when it's ready.</p>
+    <ul>
+      <li>Reads app names, versions and icons without running the package</li>
+      <li>Readiness checks for processor architecture, free space, permissions and dependencies</li>
+      <li>Shows the exact APT plan for DEB packages and asks for your password only when needed</li>
+      <li>Open, inspect and uninstall apps from one searchable list</li>
+      <li>A local history of every install and removal with full diagnostics</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.appdrop.AppDrop.desktop</launchable>
+  <url type="homepage">https://github.com/Harivignesh-33/AppDrop_Linux</url>
+  <url type="bugtracker">https://github.com/Harivignesh-33/AppDrop_Linux/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.3.0" date="2026-12-05"/>
+  </releases>
+</component>

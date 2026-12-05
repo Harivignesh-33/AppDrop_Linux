@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=AppDrop
-Comment=Review, install, and remove Linux applications
+GenericName=App Installer
+Comment=Review, install, open and remove AppImages and DEB packages
 Exec=appdrop %f
-Icon=system-software-install
+Icon=io.github.appdrop.AppDrop
 Terminal=false
-Categories=System;PackageManager;
+Categories=System;PackageManager;GTK;
+Keywords=install;installer;appimage;deb;package;uninstall;remove;
 MimeType=application/vnd.debian.binary-package;application/x-iso9660-appimage;application/vnd.appimage;
+StartupNotify=true
