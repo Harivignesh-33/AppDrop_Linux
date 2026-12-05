@@ -4,7 +4,7 @@
 
 Drop in a package, review what AppDrop will install and how much space it may need, then confirm. Launch or remove apps you've installed from the same window.
 
-[Download for Ubuntu 24.04](https://github.com/Harivignesh-33/AppDrop_Linux/releases/download/v0.2.1/appdrop_0.2.1_all.deb) · [Release notes and checksum](https://github.com/Harivignesh-33/AppDrop_Linux/releases/tag/v0.2.1) · [Report an issue](https://github.com/Harivignesh-33/AppDrop_Linux/issues)
+[Download for Ubuntu 24.04](https://github.com/Harivignesh-33/AppDrop_Linux/releases/download/v0.3.0/appdrop_0.3.0_all.deb) · [Release notes and checksum](https://github.com/Harivignesh-33/AppDrop_Linux/releases/tag/v0.3.0) · [Report an issue](https://github.com/Harivignesh-33/AppDrop_Linux/issues)
 
 ![AppDrop interface mockup showing the package preview and the Installed Apps view](docs/images/appdrop-ui-preview.jpg)
 
@@ -12,10 +12,10 @@ Drop in a package, review what AppDrop will install and how much space it may ne
 
 ## Install on Ubuntu 24.04 Desktop
 
-Download the `v0.2.1` preview package, open a terminal in the download folder, and run:
+Download the `v0.3.0` preview package, open a terminal in the download folder, and run:
 
 ```sh
-sudo apt install ./appdrop_0.2.1_all.deb
+sudo apt install ./appdrop_0.3.0_all.deb
 appdrop
 ```
 
@@ -34,7 +34,7 @@ To verify the download, save `SHA256SUMS` alongside the package and run `sha256s
 
 Start with **Choose file** or drop a package into AppDrop. Select **Review install** or drag the package icon to the destination to open the confirmation. AppDrop stores the registry and latest 100 transactions locally in `$XDG_STATE_HOME/appdrop` (default `~/.local/state/appdrop`).
 
-## Coming in v0.3.0 (in this branch, not yet released)
+## What's new in v0.3.0
 
 - **Redesigned interface.** Sidebar navigation that collapses on narrow windows, a dashed drop zone (or drop anywhere on the window), toasts instead of a status line, keyboard shortcuts (**Ctrl+?** lists them) and an About dialog.
 - **Real app identity.** AppDrop reads each AppImage's embedded name, version and icon, and each DEB's desktop name and icon, without running anything. Installed AppImages get their real icon in the applications menu.
@@ -68,7 +68,9 @@ Run backend tests with `python3 -B -m unittest discover -s tests -v`. To also ru
 ```sh
 env -u WAYLAND_DISPLAY GDK_BACKEND=x11 APPDROP_UI_TESTS=1 \
   dbus-run-session -- xvfb-run -a /usr/bin/python3 -B -m unittest discover -s tests -v
-``` On Ubuntu, run `./packaging/build-deb.sh` to build the installer under `dist/`.
+```
+
+On Ubuntu, run `./packaging/build-deb.sh` to build the installer under `dist/`.
 
 <details>
 <summary>Ubuntu desktop test checklist</summary>
